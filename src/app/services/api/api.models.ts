@@ -152,6 +152,8 @@ export interface MyStateDto {
   /** Moja karta w tej rundzie (także w trakcie fazy kart). */
   myCard: PlayedCard | null;
   myBet: Bet | null;
+  /** Moje bieżące, niezatwierdzone ustawienie (gdy `canBet`) — przy końcu czasu staje się zakładem. */
+  myDraft: Bet | null;
   canBet: boolean;
   /** W fazie zakładów: własny zakład można cofnąć (`withdrawBet`), żeby go zmienić. */
   canChangeBet: boolean;

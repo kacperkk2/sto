@@ -95,6 +95,11 @@ export class RoomApi {
     return this.handle(this.http.post<GameStateDto>(`${roomUrl(code)}/rounds/current/bet`, bet));
   }
 
+  /** Niezatwierdzone ustawienie zakładu — przy końcu czasu staje się zakładem. Odpowiedź 204. */
+  draftBet(code: string, bet: Bet): Observable<void> {
+    return this.handle(this.http.put<void>(`${roomUrl(code)}/rounds/current/bet/draft`, bet));
+  }
+
   withdrawBet(code: string): Observable<GameStateDto> {
     return this.handle(this.http.delete<GameStateDto>(`${roomUrl(code)}/rounds/current/bet`));
   }

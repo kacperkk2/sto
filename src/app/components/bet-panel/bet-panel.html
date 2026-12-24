@@ -9,7 +9,7 @@
         class="answer"
         [class.selected]="allInChoice() === $index"
         [disabled]="disabled() || locked()"
-        (click)="allInChoice.set($index === 0 ? 0 : 1)"
+        (click)="choose($index === 0 ? 0 : 1)"
       >
         <span class="text">{{ answer }}</span>
         <span class="points">{{ allInChoice() === $index ? 100 : 0 }}</span>

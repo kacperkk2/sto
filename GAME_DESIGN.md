@@ -17,7 +17,7 @@ Gra online i multiplayer: każdy gracz gra na swoim telefonie. Synchronizacją z
 ## Runda
 1. **Ogłoszenie:** wylosowany event (lub brak eventu) i pytanie.
 2. **Faza kart (czas z ustawień, domyślnie 15 s):** tylko gdy ktoś ma jeszcze karty, patrz „Karty”.
-3. **Faza zakładów (timer):** każdy rozdziela 100 pkt między A i B, w krokach co 5 pkt. Kto nie zdąży, dostaje automatycznie 50/50 (wyjątek: va banque, patrz niżej). Postawiony zakład można cofnąć do zmiany („Zmień”) — gracz znów liczy się jako nieobstawiony; gdy wszyscy obstawią, runda od razu przechodzi do odkrycia.
+3. **Faza zakładów (timer):** każdy rozdziela 100 pkt między A i B, w krokach co 5 pkt. Kto nie kliknie „Postaw” przed końcem czasu, dostaje swoje bieżące ustawienie (suwak, kliknięta odpowiedź, wybór przy va banque); kto niczego nie ruszył — 50/50 (przy va banque losowo 100/0). Postawiony zakład można cofnąć do zmiany („Zmień”) — gracz znów liczy się jako nieobstawiony; gdy wszyscy obstawią, runda od razu przechodzi do odkrycia.
 4. **Odkrycie:** pokazujemy zakłady wszystkich i poprawną odpowiedź.
 5. **Punktacja:**
    - gracz **zyskuje** to, co postawił na poprawną odpowiedź; wynik startuje od 0 i nikt nie odpada,
@@ -52,7 +52,7 @@ Najwyżej jeden event na rundę, losowany z prawdopodobieństwem ustawionym prze
   - cel **nie wie**, że jest kopiowany; dowiaduje się dopiero przy wynikach,
   - na decyzję wylosowany ma 15 s; jeśli nie zdąży, zostaje przy swoim zakładzie,
   - wszyscy od początku rundy wiedzą, kto jest wylosowany; w trakcie decyzji czekają na niego,
-  - brakujące zakłady są uzupełniane (50/50) przed decyzją, więc przejąć można też zakład automatyczny.
+  - brakujące zakłady są uzupełniane (bieżące ustawienie gracza albo 50/50) przed decyzją, więc przejąć można też zakład automatyczny.
 - **Wszyscy va banque:** kto nie zdąży obstawić, dostaje losowo 100/0 albo 0/100 (jak ofiara va banque).
 - **Blitz:** jeśli host ustawił krótszy czas na zakład niż 15 s, zostaje ustawienie hosta.
 - **Wybór graczy:** gracza w eventach losujemy spośród aktywnych graczy.

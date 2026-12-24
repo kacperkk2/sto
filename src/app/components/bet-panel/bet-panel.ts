@@ -9,6 +9,7 @@ import { BetRow } from '../bet-row/bet-row';
  * Rozdzielenie 100 pkt między A i B (krok 5). Suwak to punkty na B: lewo = wszystko na A.
  * Przy `allIn` (ofiara va banque z eventu lub karty, „wszyscy va banque”) tylko wybór jednej odpowiedzi.
  * Po postawieniu (`bet`) panel jest zablokowany; „Zmień” (gdy `canChange`) cofa zakład i odblokowuje go.
+ * Każdą zmianę ustawienia zgłasza (`drafted`) — gdy czas minie bez „Postaw”, serwer bierze ostatnie ustawienie.
  */
 @Component({
   selector: 'app-bet-panel',
@@ -26,7 +27,11 @@ export class BetPanel {
   readonly canChange = input(false);
   /** Widoczne zakłady innych graczy — ich punkty (z nickiem) nad odpowiedziami. */
   readonly openBets = input<{ nick: string; bet: Bet }[]>([]);
+  /** Zapisane na serwerze, niezatwierdzone ustawienie — punkt startowy po odświeżeniu strony. */
+  readonly draft = input<Bet | null>(null);
   readonly placed = output<Bet>();
+  /** Każda zmiana ustawienia przez gracza (suwak, kafelek, wybór va banque) — rodzic zapisuje szkic. */
+  readonly drafted = output<Bet>();
   /** „Zmień” — rodzic cofa zakład na serwerze, panel odblokuje się, gdy `bet` zniknie. */
   readonly changed = output<void>();
 
@@ -39,7 +44,7 @@ export class BetPanel {
   /** Punkty na B — po cofnięciu zakładu zostaje poprzednie ustawienie. */
   readonly onB = linkedSignal<string | null, number>({
     source: this.betKey,
-    computation: (_, prev) => this.bet()?.onB ?? prev?.value ?? 50,
+    computation: (_, prev) => this.bet()?.onB ?? prev?.value ?? this.draft()?.onB ?? 50,
   });
   readonly onA = computed(() => 100 - this.onB());
   /** Przy va banque nic nie jest wybrane, dopóki gracz nie kliknie. */
@@ -47,7 +52,9 @@ export class BetPanel {
     source: this.betKey,
     computation: (_, prev) => {
       const bet = this.bet();
-      return bet ? (bet.onA === 100 ? 0 : 1) : (prev?.value ?? null);
+      const draft = this.draft();
+      const fromDraft = draft?.onA === 100 ? 0 : draft?.onB === 100 ? 1 : null;
+      return bet ? (bet.onA === 100 ? 0 : 1) : (prev?.value ?? fromDraft);
     },
   });
   readonly locked = computed(() => !!this.bet());
@@ -67,14 +74,24 @@ export class BetPanel {
   }
 
   set(onB: number): void {
+    if (onB === this.onB()) {
+      return; // suwak zgłasza każdy ruch, także bez zmiany wartości
+    }
     this.onB.set(onB);
+    this.drafted.emit({ onA: 100 - onB, onB });
   }
 
   /** Kliknięcie kafelka odpowiedzi — suwak w całości na jej stronę (punkty na B: 0 albo 100). */
   pick(onB: 0 | 100): void {
     if (!this.disabled() && !this.locked()) {
-      this.onB.set(onB);
+      this.set(onB);
     }
+  }
+
+  /** Va banque: wybór odpowiedzi (0 = A, 1 = B). */
+  choose(answer: 0 | 1): void {
+    this.allInChoice.set(answer);
+    this.drafted.emit(answer === 0 ? { onA: 100, onB: 0 } : { onA: 0, onB: 100 });
   }
 
   place(): void {

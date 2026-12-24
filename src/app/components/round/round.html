@@ -170,8 +170,10 @@
         <app-bet-panel
           [answers]="r.question.answers"
           [allIn]="m?.mustGoAllIn ?? false"
+          [draft]="m?.myDraft ?? null"
           [disabled]="store.busy()"
           (placed)="place($event)"
+          (drafted)="store.draftBet($event)"
         />
       } @else if (openBettorsWaiting()) {
         <p class="waiting">Obstawia jawnie: {{ openBettorsWaiting() }}…</p>
@@ -190,8 +192,10 @@
           [bet]="m?.myBet ?? null"
           [canChange]="m?.canChangeBet ?? false"
           [openBets]="openBetsForMe()"
+          [draft]="m?.myDraft ?? null"
           [disabled]="store.busy()"
           (placed)="place($event)"
+          (drafted)="store.draftBet($event)"
           (changed)="store.withdrawBet()"
         />
       } @else {

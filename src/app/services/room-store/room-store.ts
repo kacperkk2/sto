@@ -116,6 +116,9 @@ export class RoomStore {
   private eventsSub: Subscription | null = null;
   private restartTimer: ReturnType<typeof setTimeout> | null = null;
   private meRequest = 0;
+  /** Szkic zakładu: najwyżej jedno żądanie naraz, w kolejce tylko najnowszy stan (kolejność zachowana). */
+  private draftInFlight = false;
+  private pendingDraft: Bet | null = null;
 
   constructor() {
     const ticker = setInterval(() => this.now.set(Date.now() + this.clockOffset), 250);
@@ -255,7 +258,37 @@ export class RoomStore {
   }
 
   placeBet(bet: Bet): void {
+    this.pendingDraft = null;
     this.run(this.api.placeBet(this.code(), bet));
+  }
+
+  /**
+   * Bieżące, niezatwierdzone ustawienie (suwak, kliknięta odpowiedź) — serwer przyjmie je jako zakład,
+   * gdy skończy się czas. Bez blokowania przycisków i bez komunikatów: błąd (np. faza już minęła) ignorujemy.
+   */
+  draftBet(bet: Bet): void {
+    this.pendingDraft = bet;
+    if (!this.draftInFlight) {
+      this.sendDraft();
+    }
+  }
+
+  private sendDraft(): void {
+    const bet = this.pendingDraft;
+    if (!bet) {
+      return;
+    }
+    this.pendingDraft = null;
+    this.draftInFlight = true;
+    this.api
+      .draftBet(this.code(), bet)
+      .pipe(
+        finalize(() => {
+          this.draftInFlight = false;
+          this.sendDraft();
+        }),
+      )
+      .subscribe({ error: () => undefined });
   }
 
   /** „Zmień” — cofa zakład, gracz znów liczy się jako nieobstawiony. */
