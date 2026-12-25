@@ -24,7 +24,7 @@ import { ApiError, RoomSummaryDto } from '../../services/api/api.models';
 import { apiErrorMessage, RoomApi } from '../../services/api/room-api';
 import { Sessions } from '../../services/sessions/sessions';
 
-export const NICK_MAX_LENGTH = 20;
+export const NICK_MAX_LENGTH = 16;
 
 @Component({
   selector: 'app-home',

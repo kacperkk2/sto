@@ -10,7 +10,7 @@ import { BetPanel } from '../bet-panel/bet-panel';
 import { BetRow } from '../bet-row/bet-row';
 import { CardPhase } from '../card-phase/card-phase';
 import { EventInfo } from '../event-info/event-info';
-import { PlayerList } from '../player-list/player-list';
+import { PlayerList, RoundGain } from '../player-list/player-list';
 
 /** Widoczny zakład innego gracza (nad odpowiedziami / w panelu zakładu). */
 export interface OpenBet {
@@ -216,12 +216,21 @@ export class RoundView {
     computation: () => null,
   });
   readonly lastRegular = computed(() => !this.round().tiebreak && this.round().number >= this.round().totalRounds);
-  /** Punkty zdobyte w tej rundzie — kolumna w rankingu (samych zakładów nie pokazujemy). */
-  readonly gains = computed<Record<string, number> | null>(() => {
+  /**
+   * Punkty zdobyte w tej rundzie — kolumna w rankingu: postawione na poprawną odpowiedź i osobno dodatki
+   * (x2 i podatek), żeby było widać, skąd się wzięły (samych zakładów nie pokazujemy).
+   */
+  readonly gains = computed<Record<string, RoundGain> | null>(() => {
     const result = this.round().result;
-    return result
-      ? Object.fromEntries(Object.entries(result.players).map(([id, r]) => [id, r.gain]))
-      : null;
+    if (!result) {
+      return null;
+    }
+    return Object.fromEntries(
+      Object.entries(result.players).map(([id, r]) => {
+        const bet = result.correct === 0 ? r.bet.onA : r.bet.onB;
+        return [id, { bet, double: r.gain - r.taxGain - bet, tax: r.taxGain }];
+      }),
+    );
   });
 
   /** Karty w grze (z ustawień pokoju). */
