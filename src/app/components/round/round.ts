@@ -171,6 +171,14 @@ export class RoundView {
     }
     return 'Obstawiasz jawnie — Twoja karta „Zobacz zakład” przepada.';
   });
+  /** Dopisek nad panelem zakładu, gdy zagrałem „Zobacz wszystkie”: najpierw obstawiam, potem decyduję o kopii. */
+  readonly copyCardHint = computed(() => {
+    const myId = this.store.myId();
+    const played = this.round().playedCards.some((p) => p.playerId === myId && p.card === 'COPY' && !p.voided);
+    return played
+      ? 'Obstaw — potem zobaczysz zakłady i możesz przejąć czyjś lub zostać przy swoim.'
+      : null;
+  });
   /** Decyzja o kopii: zakłady innych, jeśli je widzę (karta „Zobacz wszystkie” albo „Zobacz zakład”). */
   readonly copyBetOf = (id: string): Bet | null => this.me()?.seenBets?.[id] ?? null;
   /** W decyzji o kopii widzę czyjeś zakłady — wtedy wybór graczy jako wiersze z punktami po bokach. */

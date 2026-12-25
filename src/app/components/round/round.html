@@ -147,7 +147,7 @@
   @switch (r.phase) {
     @case ('CARDS') {
       @if (!m?.canPlayCard) {
-        <p class="waiting">Czekamy na wybór kart…</p>
+        <p class="waiting">Czekamy, aż pozostali wybiorą karty…</p>
       }
       <p class="progress">Zdecydowało {{ r.cardDoneIds.length }} / {{ r.cardPlayerIds.length }}</p>
     }
@@ -184,6 +184,9 @@
     @case ('BETTING') {
       @if (showPanel()) {
         @if (voidedPeekHint(); as hint) {
+          <p class="hint">{{ hint }}</p>
+        }
+        @if (copyCardHint(); as hint) {
           <p class="hint">{{ hint }}</p>
         }
         <app-bet-panel
