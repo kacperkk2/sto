@@ -128,18 +128,20 @@ export class RoundView {
     return m.canBet || (phase === 'BETTING' && !!m.myBet);
   });
   /**
-   * Zakłady innych widoczne w fazie zakładów: jawny zakład lidera (event, widzą wszyscy poza nim)
-   * i podejrzane kartą „Zobacz zakład” — pokazywane jednakowo, bez względu na źródło.
+   * Zakłady innych widoczne w trakcie zakładów: jawny zakład lidera (event, widzą wszyscy poza nim)
+   * i podejrzane kartą „Zobacz zakład” — pokazywane jednakowo, bez względu na źródło. Backend daje je po
+   * turze danego gracza, więc w łańcuchu A→B→C gracz B widzi zakład C już w swojej turze jawnego zakładu.
    */
   readonly openBetsForMe = computed<OpenBet[]>(() => {
     const myId = this.store.myId();
+    const phase = this.round().phase;
     const open = this.round().openBets;
-    const seen = this.round().phase === 'BETTING' ? (this.me()?.seenBets ?? {}) : {};
+    const seen = phase === 'BETTING' || phase === 'OPEN_BET' ? (this.me()?.seenBets ?? {}) : {};
     return Object.entries({ ...seen, ...open })
       .filter(([id]) => id !== myId)
       .map(([id, bet]) => ({ nick: this.store.nick(id), bet }));
   });
-  /** Dopisek nad panelem, gdy obstawiam pierwszy: jawnie (event) albo dla podglądających (karta). */
+  /** Dopisek nad panelem, gdy obstawiam przed resztą: jawnie (event) albo dla podglądających (karta). */
   readonly openBetHint = computed(() => {
     const myId = this.store.myId();
     const r = this.round();
@@ -149,11 +151,11 @@ export class RoundView {
     const peekers = r.playedCards
       .filter((p) => p.card === 'PEEK' && !p.voided && p.targetId === myId)
       .map((p) => this.store.nick(p.playerId));
-    return `Obstawiasz pierwszy — Twój zakład zobaczy: ${peekers.join(', ')}.`;
+    return `Obstawiasz przed pozostałymi — Twój zakład zobaczy: ${peekers.join(', ')}.`;
   });
   /**
-   * Dopisek nad panelem zakładu, gdy moja karta „Zobacz zakład” przepadła, bo sam obstawiam pierwszy:
-   * ktoś też chciał zobaczyć mój zakład albo jestem liderem jawnego zakładu.
+   * Dopisek nad panelem zakładu, gdy moja karta „Zobacz zakład” przepadła: karty „Zobacz zakład” zamknęły
+   * krąg (A→B→C→A), a z każdego kręgu przepada jedna karta.
    */
   readonly voidedPeekHint = computed(() => {
     const myId = this.store.myId();
@@ -162,14 +164,30 @@ export class RoundView {
     if (!mine) {
       return null;
     }
-    const peekers = r.playedCards.filter((p) => p.card === 'PEEK' && p.targetId === myId).map((p) => p.playerId);
-    if (peekers.includes(mine.targetId)) {
-      return `Ty i ${this.store.nick(mine.targetId)} chcieliście zobaczyć swoje zakłady — obie karty „Zobacz zakład” przepadają.`;
+    const peekTarget = (id: string) => r.playedCards.find((p) => p.playerId === id && p.card === 'PEEK')?.targetId;
+    const circle = ['Ty'];
+    for (let id = mine.targetId; id && id !== myId && circle.length <= r.participantIds.length; id = peekTarget(id)!) {
+      circle.push(this.store.nick(id));
     }
-    if (peekers.length) {
-      return `${peekers.map((id) => this.store.nick(id)).join(', ')} też chce zobaczyć Twój zakład — Twoja karta „Zobacz zakład” przepada.`;
-    }
-    return 'Obstawiasz jawnie — Twoja karta „Zobacz zakład” przepada.';
+    return `Karty „Zobacz zakład” zamknęły krąg (${circle.join(' → ')} → Ty) — Twoja karta przepada.`;
+  });
+  /** Tura jawnego zakładu, w której obstawiam (indeks w `openBetWaves`), albo -1. */
+  private readonly myWave = computed(() =>
+    this.round().openBetWaves.findIndex((wave) => wave.includes(this.store.myId() ?? '')),
+  );
+  /** Kto (poza mną) obstawia w bieżącej turze jawnego zakładu i jeszcze nie obstawił. */
+  readonly openBettorsWaiting = computed(() => {
+    const r = this.round();
+    const wave = r.openBetWave === null ? [] : (r.openBetWaves[r.openBetWave] ?? []);
+    return wave
+      .filter((id) => id !== this.store.myId() && !r.betPlayerIds.includes(id))
+      .map((id) => this.store.nick(id))
+      .join(', ');
+  });
+  /** Obstawiam w późniejszej turze jawnego zakładu — czekam na zakład tych, których podglądam. */
+  readonly waitingForMyWave = computed(() => {
+    const r = this.round();
+    return r.openBetWave !== null && this.myWave() > r.openBetWave;
   });
   /** Dopisek nad panelem zakładu, gdy zagrałem „Zobacz wszystkie”: najpierw obstawiam, potem decyduję o kopii. */
   readonly copyCardHint = computed(() => {
@@ -184,13 +202,6 @@ export class RoundView {
   /** W decyzji o kopii widzę czyjeś zakłady — wtedy wybór graczy jako wiersze z punktami po bokach. */
   readonly seesCopyBets = computed(
     () => this.round().phase === 'COPY_PICK' && Object.keys(this.me()?.seenBets ?? {}).length > 0,
-  );
-  /** Kto (poza mną) jeszcze obstawia jawnie — do komunikatu w fazie jawnego zakładu. */
-  readonly openBettorsWaiting = computed(() =>
-    this.round()
-      .openBettorIds.filter((id) => id !== this.store.myId() && !this.round().betPlayerIds.includes(id))
-      .map((id) => this.store.nick(id))
-      .join(', '),
   );
   /** Kto (poza mną) jeszcze decyduje o kopii. */
   readonly copyActorsWaiting = computed(() =>

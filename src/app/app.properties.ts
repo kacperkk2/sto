@@ -53,7 +53,7 @@ export const CONFIG = {
       name: 'Zobacz zakład',
       icon: 'person_eye',
       target: 'other',
-      description: 'Wskazany gracz obstawia pierwszy, a jego zakład widzisz tylko Ty.',
+      description: 'Wskazany gracz obstawia przed Tobą, a jego zakład widzisz tylko Ty.',
       effect: 'podgląda zakład',
     },
     COPY: {

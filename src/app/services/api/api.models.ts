@@ -94,11 +94,18 @@ export interface RoundDto {
   phaseEndsAt: string | null;
   vaBanqueChooserId: string | null;
   vaBanqueTargetId: string | null;
-  /** Obstawiają pierwsi: lider z eventu „Jawny zakład” (pierwszy) i cele kart „Zobacz zakład”. */
+  /** Obstawiają przed resztą, wiążąco: lider z eventu „Jawny zakład” (pierwszy) i cele kart „Zobacz zakład”. */
   openBettorIds: string[];
+  /**
+   * Obstawiający przed resztą w kolejnych turach fazy OPEN_BET: kto podgląda i sam jest celem, obstawia
+   * w turze po swoim celu (łańcuch A→B→C: najpierw C, potem B widzący C, potem A w zwykłych zakładach).
+   */
+  openBetWaves: string[][];
+  /** Indeks w `openBetWaves` tury, która teraz obstawia; null poza OPEN_BET. */
+  openBetWave: number | null;
   /** Po zakładach mogą przejąć czyjś zakład: wylosowany z eventu (pierwszy) i gracze z kartą „Zobacz wszystkie”. */
   copyActorIds: string[];
-  /** Jawny zakład lidera (event) — po fazie jawnego zakładu. Zakłady celów „Zobacz zakład” są w `MyStateDto.seenBets`. */
+  /** Jawny zakład lidera (event) — po jego turze jawnego zakładu. Zakłady celów „Zobacz zakład” są w `MyStateDto.seenBets`. */
   openBets: Record<string, Bet>;
   /** Kto decyduje w fazie kart (gracze z kartami). */
   cardPlayerIds: string[];
@@ -159,7 +166,7 @@ export interface MyStateDto {
   canChangeBet: boolean;
   /** Tylko 100/0 (va banque z eventu lub karty, „wszyscy va banque”). */
   mustGoAllIn: boolean;
-  /** Obstawiam pierwszy, jawnie. */
+  /** Obstawiam przed resztą, wiążąco (w swojej turze fazy OPEN_BET). */
   isOpenBettor: boolean;
   /** Mój własny, wcześniejszy termin (cel karty Blitz), dopóki nie obstawię. */
   myDeadline: string | null;
@@ -169,7 +176,7 @@ export interface MyStateDto {
   canCopy: boolean;
   copyTargetId: string | null;
   /**
-   * Zakłady widoczne tylko dla mnie: celów moich kart „Zobacz zakład” (po fazie jawnego zakładu)
+   * Zakłady widoczne tylko dla mnie: celów moich kart „Zobacz zakład” (po turze celu)
    * i — gdy mam „Zobacz wszystkie” — wszystkich pozostałych w decyzji o kopii.
    */
   seenBets: Record<string, Bet>;

@@ -170,15 +170,21 @@
         <app-bet-panel
           [answers]="r.question.answers"
           [allIn]="m?.mustGoAllIn ?? false"
+          [openBets]="openBetsForMe()"
           [draft]="m?.myDraft ?? null"
           [disabled]="store.busy()"
           (placed)="place($event)"
           (drafted)="store.draftBet($event)"
         />
+      } @else if (waitingForMyWave() && openBettorsWaiting()) {
+        <p class="waiting">Czekasz na zakład: {{ openBettorsWaiting() }} — potem obstawiasz Ty.</p>
       } @else if (openBettorsWaiting()) {
-        <p class="waiting">Obstawia jawnie: {{ openBettorsWaiting() }}…</p>
+        <p class="waiting">Obstawia przed resztą: {{ openBettorsWaiting() }}…</p>
       } @else {
         <p class="waiting">Czekamy na pozostałe jawne zakłady…</p>
+      }
+      @if (r.openBetWaves.length > 1 && r.openBetWave !== null) {
+        <p class="progress">Tura {{ r.openBetWave + 1 }} / {{ r.openBetWaves.length }}</p>
       }
     }
     @case ('BETTING') {

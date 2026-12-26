@@ -72,7 +72,7 @@ Karty są oparte na eventach, ale nie działają 1:1 jak one. Gracz zagrywa je �
 |---|---|---|
 | **Va banque** | inny gracz | Cel musi postawić 100/0. Jeśli nie zdąży, losujemy mu 100/0 albo 0/100. |
 | **Podwójna stawka** | ja | Moje punkty z rundy x2. |
-| **Zobacz zakład** (`PEEK`) | inny gracz | Cel obstawia pierwszy i wiążąco, ale jego zakład widzi **tylko** zagrywający (reszta i tak wie z jawnych kart, kto kogo podgląda). |
+| **Zobacz zakład** (`PEEK`) | inny gracz | Cel obstawia przede mną i wiążąco, ale jego zakład widzi **tylko** zagrywający (reszta i tak wie z jawnych kart, kto kogo podgląda). |
 | **Zobacz wszystkie** (`COPY`) | ja | Po zakładach widzę zakłady wszystkich i mam 15 s: zostaję przy swoim albo przejmuję czyjś. Inni nie widzą tych zakładów. |
 | **Blitz** | inny gracz | Cel ma tylko 15 s na zakład (krótsze ustawienie hosta zostaje), potem dostaje automatyczny zakład. Reszta ma normalny czas. |
 | **Podatek** (`TAX`) | inny gracz | Oprócz swojego zysku dostaję połowę (zaokrągloną w dół) zysku celu z tej rundy. Cel nic nie traci. |
@@ -82,13 +82,14 @@ Karty są oparte na eventach, ale nie działają 1:1 jak one. Gracz zagrywa je �
 ### Rozstrzyganie
 - **Kumulacja:**
   - ten sam efekt kilka razy na tej samej osobie (kilka takich samych kart albo karta i event) działa jak jeden,
-  - różne efekty na tej samej osobie się sumują, np. Va banque + Zobacz zakład + Blitz: obstawia pierwsza, tylko 100/0, w 15 s, a jej zakład widzi podglądający,
+  - różne efekty na tej samej osobie się sumują, np. Va banque + Zobacz zakład + Blitz: obstawia przed podglądającym, tylko 100/0, w 15 s, a jej zakład widzi podglądający,
   - kilku graczy może podglądać ten sam cel — każdy z nich widzi jego zakład.
-- **Kto obstawia pierwszy, ten nie podgląda:** karta Zobacz zakład gracza, który sam jest celem Zobacz zakład albo liderem eventu Jawny zakład, przepada (jest zużyta, bez efektu). Dzięki temu podglądający zawsze obstawia po swoim celu, np. A↔B albo cykl A→B→C→A — wszystkie te karty przepadają; łańcuch A→B→C — przepada karta B, A widzi zakład B.
+- **Łańcuchy podglądania — tury jawnego zakładu:** podglądający zawsze obstawia po swoim celu. Jeśli sam obstawia przed resztą (jest celem Zobacz zakład albo liderem eventu Jawny zakład), obstawia w kolejnej turze jawnego zakładu, już widząc zakład celu. Łańcuch A→B→C: tura 1 — C, tura 2 — B (widzi zakład C), potem zakłady — A (widzi zakład B) z resztą. Każda tura trwa pełny czas zakładu i kończy się wcześniej, gdy wszyscy z tury obstawią.
+- **Krąg podglądania przepada częściowo:** gdy karty Zobacz zakład tworzą krąg (A↔B, A→B→C→A), nie da się ustalić kolejności — przepada (jest zużyta, bez efektu) karta jednego gracza z kręgu: pierwszego w kolejności dołączenia. Reszta działa jak łańcuch, np. A→B→C→A z przepadłą kartą A: tura 1 — A, tura 2 — C (widzi A), zakłady — B (widzi C).
 - **Karta bez efektu** (np. Podwójna stawka w rundzie podwójnej) przepada, ale jest zużyta.
 - **Kolejność faz:** karty → (wybór ofiary va banque) → (jawne zakłady, gdy ktoś obstawia jawnie) → zakłady → (decyzja o kopii, gdy ktoś kopiuje) → odkrycie.
 - **Odpowiedzi ukryte przed zakładami:** w fazie kart i przy wyborze ofiary va banque widać tylko pytanie — odpowiedzi pojawiają się dopiero, gdy zaczynają się zakłady.
-- **Kilku obstawiających pierwszych** (lider z eventu Jawny zakład i cele kart Zobacz zakład) obstawia jednocześnie i nie widzą się nawzajem. W fazie zakładów zakład lidera widzą wszyscy, a zakład celu karty tylko podglądający.
+- **Kilku obstawiających przed resztą** (lider z eventu Jawny zakład i cele kart Zobacz zakład) w tej samej turze obstawia jednocześnie i nie widzą się nawzajem. Po ich turze zakład lidera widzą wszyscy, a zakład celu karty tylko podglądający.
 - **Kilku kopiujących** (wylosowany z eventu Kopia w ciemno i gracze z kartą Zobacz wszystkie) decyduje równolegle. Wylosowany z eventu nadal kopiuje w ciemno; kto zagrał Zobacz wszystkie, widzi zakłady. Kopia bierze **oryginalny** zakład celu, bez łańcuchów: dwie osoby kopiujące siebie nawzajem dostają nawzajem swoje oryginalne zakłady.
 - **Mnożnik x2** dotyczy tego, kto go ma, także gdy skopiował cudzy zakład.
 - **Podatek:** liczymy połowę zysku celu z jego zakładu, razem z jego x2, ale bez jego własnego podatku (bez łańcuchów). Mój x2 nie mnoży podatku. Kilku graczy może opodatkować ten sam cel — każdy dostaje połowę.
@@ -101,7 +102,7 @@ Karty są oparte na eventach, ale nie działają 1:1 jak one. Gracz zagrywa je �
 - `RoundEvent = 'VA_BANQUE' | 'DOUBLE' | 'OPEN_BET' | 'BLIND_COPY' | 'ALL_IN' | 'BLITZ' | null`
 - `Card = 'VA_BANQUE' | 'DOUBLE' | 'PEEK' | 'COPY' | 'BLITZ' | 'TAX'`
 - `Bet { playerId, onA, onB }` z warunkiem `onA + onB = 100`.
-- `Round { question, event, phase, vaBanqueChooserId?, vaBanqueTargetId?, openBettorIds, copyActorIds, playedCards, bets }`
+- `Round { question, event, phase, vaBanqueChooserId?, vaBanqueTargetId?, openBettorIds, openBetWaves, openBetWave, copyActorIds, playedCards, bets }`
 
 ## Następne kroki
 1. ~~Backend Spring Boot: lobby, silnik gry, timery, SSE~~ — gotowe w `sto-backend`.
