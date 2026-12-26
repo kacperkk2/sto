@@ -97,6 +97,9 @@ h3 {
 }
 
 .choice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
   min-height: 44px;
   padding: 8px 12px;
@@ -105,10 +108,20 @@ h3 {
   background: var(--mat-sys-surface-container);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-label-large);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: left;
   cursor: pointer;
+
+  // miejsce w rankingu
+  .place {
+    flex: none;
+  }
+
+  .nick {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
   &.selected {
     border-color: var(--mat-sys-primary);

@@ -36,7 +36,10 @@
             [disabled]="store.busy()"
             (click)="selectTarget(p.id)"
           >
-            {{ p.nick }}
+            @if (p.place !== null) {
+              <span class="place">{{ p.place }}.</span>
+            }
+            <span class="nick">{{ p.nick }}</span>
           </button>
         }
       </div>

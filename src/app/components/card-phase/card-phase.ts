@@ -25,11 +25,14 @@ export class CardPhase {
   readonly me = this.store.me;
   private readonly mode = computed(() => this.store.state()?.settings.mode);
   readonly hand = computed(() => (this.me()?.hand ?? []).map((id) => ({ id, ...cardInfo(id, this.mode()) })));
-  readonly others = computed(() =>
-    (this.store.round()?.participantIds ?? [])
+  /** Możliwe cele karty w kolejności rankingu, z miejscem w rankingu (liczonym razem ze mną). */
+  readonly others = computed(() => {
+    const places = new Map(this.store.ranked().map((p, i) => [p.id, i + 1]));
+    return (this.store.round()?.participantIds ?? [])
       .filter((id) => id !== this.store.myId())
-      .map((id) => ({ id, nick: this.store.nick(id) })),
-  );
+      .map((id) => ({ id, nick: this.store.nick(id), place: places.get(id) ?? null }))
+      .sort((a, b) => (a.place ?? Infinity) - (b.place ?? Infinity));
+  });
 
   /** Zaznaczona karta i cel — czyszczą się w każdej nowej rundzie. */
   private readonly roundKey = computed(() => `${this.store.round()?.number}:${this.store.round()?.tiebreak}`);
