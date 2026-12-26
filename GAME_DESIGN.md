@@ -6,11 +6,13 @@ Gra online i multiplayer: każdy gracz gra na swoim telefonie. Synchronizacją z
 - **Lobby:** host tworzy pokój, gracze wybierają go z listy pokoi na stronie głównej. Pokoje mają numery 1–5 (maksymalnie 5 naraz); zamknięty albo wygasły pokój zwalnia numer. Minimum **2 graczy**. Dołączyć można tylko w lobby albo po zakończonej grze, nie w trakcie.
 - **Kolejna runda:** host przechodzi dalej przyciskiem po ekranie wyników, więc jest czas na rozmowę.
 - **Ustawienia hosta** (zapisywane w pokoju na bieżąco; wszyscy widzą ich skrót pod listą graczy w lobby, a opisy eventów pod ikoną ⓘ):
-  - liczba rund (domyślnie 10),
+  - tryb gry: **standardowy** (domyślnie) albo **eliminacja** (patrz „Tryb eliminacji”),
+  - liczba rund (domyślnie 10; tylko tryb standardowy),
+  - punkty na start (domyślnie 1000, 100–10000; tylko eliminacja),
   - częstotliwość eventów (0–100%, domyślnie 50%),
   - które eventy biorą udział w losowaniu (domyślnie wszystkie; bez żadnego — same zwykłe rundy, „ostatnia runda x2” działa niezależnie),
   - czas na zakład (domyślnie 30 s),
-  - „ostatnia runda x2” (domyślnie wyłączone),
+  - „ostatnia runda x2” (domyślnie wyłączone; tylko tryb standardowy),
   - które karty dostają gracze (domyślnie żadne, patrz „Karty”).
 - **Pytania:** losowane bez powtórzeń z wybranego przez hosta zestawu na backendzie (`sto-backend/src/main/resources/questions/*.json`, jeden plik = jeden zestaw), bo front nie może znać poprawnej odpowiedzi. Historia zagranych pytań hosta jest prowadzona osobno dla każdego zestawu.
 
@@ -20,12 +22,23 @@ Gra online i multiplayer: każdy gracz gra na swoim telefonie. Synchronizacją z
 3. **Faza zakładów (timer):** każdy rozdziela 100 pkt między A i B, w krokach co 5 pkt. Kto nie kliknie „Postaw” przed końcem czasu, dostaje swoje bieżące ustawienie (suwak, kliknięta odpowiedź, wybór przy va banque); kto niczego nie ruszył — 50/50 (przy va banque losowo 100/0). Postawiony zakład można cofnąć do zmiany („Zmień”) — gracz znów liczy się jako nieobstawiony; gdy wszyscy obstawią, runda od razu przechodzi do odkrycia.
 4. **Odkrycie:** pokazujemy zakłady wszystkich i poprawną odpowiedź.
 5. **Punktacja:**
-   - gracz **zyskuje** to, co postawił na poprawną odpowiedź; wynik startuje od 0 i nikt nie odpada,
+   - gracz **zyskuje** to, co postawił na poprawną odpowiedź; wynik startuje od 0 i nikt nie odpada (w trybie standardowym; eliminacja działa inaczej, patrz „Tryb eliminacji”),
    - nie ma żadnych ukrytych bonusów — jedyne modyfikatory to jawne x2 (event albo karta „Podwójna stawka”) i jawna karta „Podatek”.
 6. **Ranking** po każdej rundzie. Po ostatniej rundzie wygrywa najwyższy wynik.
 
 ### Remis
 Gracze z remisem na pierwszym miejscu grają dogrywkę: jedno pytanie bez eventu, wygrywa wyższy zysk. Jeśli i tu jest remis, kolejne pytanie.
+
+### Tryb eliminacji
+- Nie ma liczby rund ani dogrywek. Każdy zaczyna z punktami na start ustawionymi przez hosta.
+- Po każdej rundzie gracz **traci** to, co postawił na błędną odpowiedź (z x2, jeśli go ma). W podsumowaniu rundy wynik pokazujemy z minusem.
+- Kto ma po rundzie **mniej niż 100 pkt**, odpada: w podsumowaniu i rankingu jest wyszarzony z dopiskiem „Bankrut” (od rundy, w której odpadł) i w kolejnych rundach tylko kibicuje.
+- Gra kończy się, gdy w grze zostanie jedna osoba (≥ 100 pkt) — ona wygrywa. Jeśli ostatni gracze odpadną wszyscy w tej samej rundzie, wygrywa najlepszy wynik spośród nich (przy remisie kilku zwycięzców).
+- Ranking: najpierw grający dalej (wg punktów), potem odpadli — od tych, którzy odpadli najpóźniej.
+- Karty w eliminacji (opisy w UI z `CONFIG.ELIMINATION_CARDS`):
+  - **Podwójna strata** (zamiast Podwójnej stawki): na innego gracza — jego strata w tej rundzie ×2 (jak x2 z eventu: kilka źródeł x2 na tej samej osobie liczy się raz).
+  - **Pijawka** (zamiast Podatku): na innego gracza — odzyskuję połowę (w dół) jego straty z tej rundy, razem z jego x2; on nie traci więcej. Bankructwo liczymy po Pijawce, więc odzyskane punkty mogą uratować zagrywającego.
+  - Va banque, Zobacz zakład, Zobacz wszystkie i Blitz działają jak w trybie standardowym.
 
 ## Eventy rundy
 Najwyżej jeden event na rundę, losowany z prawdopodobieństwem ustawionym przez hosta.
@@ -98,7 +111,7 @@ Karty są oparte na eventach, ale nie działają 1:1 jak one. Gracz zagrywa je �
 ## Model danych (szkic)
 - `Question { id, category, text, answers: [A, B], correct: 0 | 1 }` — na backendzie, front dostaje pytanie bez `correct`.
 - Pełny kontrakt API: `sto-backend/docs/API.md`.
-- `GameSettings { rounds, eventChance, betSeconds, lastRoundDouble, events: RoundEvent[], cards: Card[], cardSeconds }`
+- `GameSettings { mode: 'STANDARD' | 'ELIMINATION', rounds, startPoints, eventChance, betSeconds, lastRoundDouble, events: RoundEvent[], cards: Card[], cardSeconds }`
 - `RoundEvent = 'VA_BANQUE' | 'DOUBLE' | 'OPEN_BET' | 'BLIND_COPY' | 'ALL_IN' | 'BLITZ' | null`
 - `Card = 'VA_BANQUE' | 'DOUBLE' | 'PEEK' | 'COPY' | 'BLITZ' | 'TAX'`
 - `Bet { playerId, onA, onB }` z warunkiem `onA + onB = 100`.

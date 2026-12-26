@@ -2,7 +2,7 @@ import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { CONFIG } from '../../app.properties';
+import { cardInfo } from '../../app.properties';
 import { Card } from '../../services/api/api.models';
 import { RoomStore } from '../../services/room-store/room-store';
 import { EventInfo } from '../event-info/event-info';
@@ -19,12 +19,12 @@ import { EventInfo } from '../event-info/event-info';
 })
 export class CardPhase {
   protected readonly store = inject(RoomStore);
-  protected readonly cards = CONFIG.CARDS;
 
   private readonly bottomSheet = inject(MatBottomSheet);
 
   readonly me = this.store.me;
-  readonly hand = computed(() => (this.me()?.hand ?? []).map((id) => ({ id, ...CONFIG.CARDS[id] })));
+  private readonly mode = computed(() => this.store.state()?.settings.mode);
+  readonly hand = computed(() => (this.me()?.hand ?? []).map((id) => ({ id, ...cardInfo(id, this.mode()) })));
   readonly others = computed(() =>
     (this.store.round()?.participantIds ?? [])
       .filter((id) => id !== this.store.myId())
@@ -38,7 +38,7 @@ export class CardPhase {
 
   readonly needsTarget = computed(() => {
     const card = this.card();
-    return !!card && CONFIG.CARDS[card].target === 'other';
+    return !!card && cardInfo(card, this.mode()).target === 'other';
   });
   readonly canPlay = computed(() => !!this.card() && (!this.needsTarget() || !!this.target()));
   readonly playLabel = computed(() => {
@@ -49,7 +49,7 @@ export class CardPhase {
     if (this.needsTarget() && !this.target()) {
       return 'Wybierz gracza';
     }
-    const name = CONFIG.CARDS[card].name;
+    const name = cardInfo(card, this.mode()).name;
     return this.needsTarget() ? `Zagraj ${name} na ${this.store.nick(this.target())}` : `Zagraj ${name}`;
   });
 
@@ -59,7 +59,7 @@ export class CardPhase {
     if (!played) {
       return null;
     }
-    const info = CONFIG.CARDS[played.card];
+    const info = cardInfo(played.card, this.mode());
     return {
       icon: info.icon,
       text: info.target === 'other' ? `${info.name} na ${this.store.nick(played.targetId)}` : info.name,
@@ -68,7 +68,12 @@ export class CardPhase {
 
   /** Panel z opisami kart w grze; zagrane (spoza ręki) są wyszarzone. */
   showCards(): void {
-    EventInfo.openCards(this.bottomSheet, this.store.state()?.settings?.cards ?? [], this.me()?.hand ?? []);
+    EventInfo.openCards(
+      this.bottomSheet,
+      this.store.state()?.settings?.cards ?? [],
+      this.me()?.hand ?? [],
+      this.mode(),
+    );
   }
 
   selectCard(card: Card): void {

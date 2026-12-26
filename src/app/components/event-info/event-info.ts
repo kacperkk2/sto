@@ -2,8 +2,8 @@ import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatIconModule } from '@angular/material/icon';
-import { CONFIG } from '../../app.properties';
-import { Card, RoundEvent } from '../../services/api/api.models';
+import { cardInfo, CONFIG } from '../../app.properties';
+import { Card, GameMode, RoundEvent } from '../../services/api/api.models';
 
 export interface EventInfoData {
   /** Eventy w losowaniu; pozostałe są pokazane jako wyłączone. */
@@ -16,6 +16,8 @@ export interface EventInfoData {
   available?: readonly Card[];
   /** Tylko sekcja kart (panel z fazy kart), bez eventów. */
   cardsOnly?: boolean;
+  /** Tryb gry — w eliminacji część kart działa inaczej. */
+  mode?: GameMode | null;
 }
 
 /** Panel od dołu z opisami eventów rundy i kart graczy. */
@@ -33,15 +35,16 @@ export class EventInfo {
     ...CONFIG.EVENTS[id],
   }));
 
-  protected readonly cards = (this.data.cards ?? []).map((id) => ({ id, ...CONFIG.CARDS[id] }));
+  protected readonly cards = (this.data.cards ?? []).map((id) => ({ id, ...cardInfo(id, this.data.mode) }));
 
   static open(
     bottomSheet: MatBottomSheet,
     active: readonly RoundEvent[],
     current?: RoundEvent | null,
     cards?: readonly Card[],
+    mode?: GameMode | null,
   ): void {
-    bottomSheet.open<EventInfo, EventInfoData>(EventInfo, { data: { active, current, cards } });
+    bottomSheet.open<EventInfo, EventInfoData>(EventInfo, { data: { active, current, cards, mode } });
   }
 
   /** Same karty: `cards` na liście, spoza `available` wyszarzone (w grze — zagrane, w lobby — wyłączone). */
@@ -49,14 +52,15 @@ export class EventInfo {
     bottomSheet: MatBottomSheet,
     cards: readonly Card[],
     available: readonly Card[],
+    mode?: GameMode | null,
   ): void {
     bottomSheet.open<EventInfo, EventInfoData>(EventInfo, {
-      data: { active: [], cards, available, cardsOnly: true },
+      data: { active: [], cards, available, cardsOnly: true, mode },
     });
   }
 
   /** Lobby: wszystkie karty, niewłączone wyszarzone (jak eventy). */
-  static openAllCards(bottomSheet: MatBottomSheet, enabled: readonly Card[]): void {
-    EventInfo.openCards(bottomSheet, Object.keys(CONFIG.CARDS) as Card[], enabled);
+  static openAllCards(bottomSheet: MatBottomSheet, enabled: readonly Card[], mode?: GameMode | null): void {
+    EventInfo.openCards(bottomSheet, Object.keys(CONFIG.CARDS) as Card[], enabled, mode);
   }
 }

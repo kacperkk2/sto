@@ -3,7 +3,7 @@ import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { CONFIG } from '../../app.properties';
+import { cardInfo, CONFIG } from '../../app.properties';
 import { Bet } from '../../services/api/api.models';
 import { RoomStore } from '../../services/room-store/room-store';
 import { BetPanel } from '../bet-panel/bet-panel';
@@ -92,7 +92,7 @@ export class RoundView {
   readonly playedCards = computed(() => {
     const myId = this.store.myId();
     return this.round().playedCards.map((p) => {
-      const info = CONFIG.CARDS[p.card];
+      const info = cardInfo(p.card, this.store.state()?.settings.mode);
       const who = info.target === 'other'
         ? `${this.store.nick(p.playerId)} → ${this.store.nick(p.targetId)}`
         : this.store.nick(p.playerId);
@@ -234,19 +234,36 @@ export class RoundView {
     source: this.phaseKey,
     computation: () => null,
   });
-  readonly lastRegular = computed(() => !this.round().tiebreak && this.round().number >= this.round().totalRounds);
+  readonly elimination = computed(() => this.store.state()?.settings.mode === 'ELIMINATION');
+  /** Odpadłem z eliminacji — kibicuję do końca gry. */
+  readonly iAmEliminated = computed(
+    () => this.store.playersById().get(this.store.myId() ?? '')?.eliminatedInRound != null,
+  );
   /**
-   * Punkty zdobyte w tej rundzie — kolumna w rankingu: postawione na poprawną odpowiedź i osobno dodatki
-   * (x2 i podatek), żeby było widać, skąd się wzięły (samych zakładów nie pokazujemy).
+   * Po tej rundzie host kończy grę („Dalej”): ostatnia zwykła runda albo dogrywka, a w eliminacji —
+   * gdy w grze został najwyżej jeden gracz.
+   */
+  readonly lastRound = computed(() => {
+    const r = this.round();
+    if (this.elimination()) {
+      return (this.store.state()?.players ?? []).filter((p) => p.eliminatedInRound == null).length <= 1;
+    }
+    return r.tiebreak || (r.totalRounds !== null && r.number >= r.totalRounds);
+  });
+  /**
+   * Punkty z tej rundy — kolumna w rankingu: postawione na poprawną odpowiedź (w eliminacji: minus
+   * postawione na błędną) i osobno dodatki (x2 i podatek), żeby było widać, skąd się wzięły.
    */
   readonly gains = computed<Record<string, RoundGain> | null>(() => {
     const result = this.round().result;
     if (!result) {
       return null;
     }
+    const elimination = this.elimination();
     return Object.fromEntries(
       Object.entries(result.players).map(([id, r]) => {
-        const bet = result.correct === 0 ? r.bet.onA : r.bet.onB;
+        const onCorrect = result.correct === 0 ? r.bet.onA : r.bet.onB;
+        const bet = elimination ? onCorrect - 100 : onCorrect;
         return [id, { bet, double: r.gain - r.taxGain - bet, tax: r.taxGain }];
       }),
     );
@@ -257,12 +274,12 @@ export class RoundView {
 
   /** Panel z opisami kart; zagrane (spoza ręki) są wyszarzone. */
   openCardInfo(): void {
-    EventInfo.openCards(this.bottomSheet, this.gameCards(), this.me()?.hand ?? []);
+    EventInfo.openCards(this.bottomSheet, this.gameCards(), this.me()?.hand ?? [], this.store.state()?.settings.mode);
   }
 
   openEventInfo(): void {
     const settings = this.store.state()?.settings;
-    EventInfo.open(this.bottomSheet, settings?.events ?? [], this.round().event, settings?.cards ?? []);
+    EventInfo.open(this.bottomSheet, settings?.events ?? [], this.round().event, settings?.cards ?? [], settings?.mode);
   }
 
   place(bet: Bet): void {

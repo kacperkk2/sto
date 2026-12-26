@@ -5,6 +5,11 @@ export type RoundEvent = 'VA_BANQUE' | 'DOUBLE' | 'OPEN_BET' | 'BLIND_COPY' | 'A
 export type RoundPhase = 'CARDS' | 'VA_BANQUE_PICK' | 'OPEN_BET' | 'BETTING' | 'COPY_PICK' | 'REVEALED';
 /** Karta gracza — oparta na eventach, ale działa inaczej (opisy w `CONFIG.CARDS`). */
 export type Card = 'VA_BANQUE' | 'DOUBLE' | 'PEEK' | 'COPY' | 'BLITZ' | 'TAX';
+/**
+ * STANDARD — liczba rund, punkty od 0 w górę. ELIMINATION — bez limitu rund, start z `startPoints`,
+ * traci się postawione na błędną odpowiedź; poniżej 100 pkt gracz odpada, wygrywa ostatni w grze.
+ */
+export type GameMode = 'STANDARD' | 'ELIMINATION';
 
 /**
  * Karta zagrana w fazie kart; `targetId` — cel (przy kartach „na siebie” sam gracz);
@@ -24,7 +29,11 @@ export interface Bet {
 }
 
 export interface GameSettings {
+  mode: GameMode;
+  /** Tylko w trybie standardowym. */
   rounds: number;
+  /** Punkty na start — tylko w eliminacji. */
+  startPoints: number;
   eventChance: number;
   betSeconds: number;
   lastRoundDouble: boolean;
@@ -55,6 +64,8 @@ export interface PlayerDto {
   score: number;
   /** Niezagrane karty — zmieniają się dopiero po fazie kart. */
   cards: Card[];
+  /** Eliminacja: numer rundy, w której gracz odpadł; null — wciąż w grze (i zawsze w trybie standardowym). */
+  eliminatedInRound: number | null;
 }
 
 export interface QuestionDto {
@@ -84,7 +95,8 @@ export interface RoundResult {
 
 export interface RoundDto {
   number: number;
-  totalRounds: number;
+  /** null w eliminacji (bez limitu rund). */
+  totalRounds: number | null;
   tiebreak: boolean;
   participantIds: string[];
   question: QuestionDto;

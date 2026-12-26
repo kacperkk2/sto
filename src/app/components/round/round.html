@@ -8,7 +8,8 @@
       @if (r.tiebreak) {
         {{ revealed() ? 'Koniec dogrywki' : 'Dogrywka' }}
       } @else {
-        {{ revealed() ? 'Koniec rundy' : 'Runda' }} {{ r.number }} / {{ r.totalRounds }}
+        <!-- w eliminacji nie ma limitu rund -->
+        {{ revealed() ? 'Koniec rundy' : 'Runda' }} {{ r.number }}{{ r.totalRounds !== null ? ' / ' + r.totalRounds : '' }}
       }
     </span>
     @if (store.secondsLeft() !== null) {
@@ -130,7 +131,12 @@
       }
     }
     @case ('REVEALED') {
-      <app-player-list [players]="store.ranked()" [showScores]="true" [gains]="gains()" [showCards]="true" />
+      <app-player-list
+        [players]="store.ranked()"
+        [showScores]="true"
+        [gains]="gains()"
+        [showCards]="true"
+      />
       <!-- opisy moich kart do przeczytania bez presji czasu -->
       @if (gameCards().length) {
         <button matButton class="card-info" (click)="openCardInfo()">
@@ -208,7 +214,7 @@
           (changed)="store.withdrawBet()"
         />
       } @else {
-        <p class="waiting">Nie grasz w tej rundzie — kibicujesz.</p>
+        <p class="waiting">{{ iAmEliminated() ? 'Bankrut — brak punktów na dalszą grę. Kibicujesz.' : 'Nie grasz w tej rundzie — kibicujesz.' }}</p>
       }
       <p class="progress">Obstawiło {{ r.betPlayerIds.length }} / {{ r.participantIds.length }}</p>
     }
@@ -231,7 +237,7 @@
     @case ('REVEALED') {
       @if (store.isHost()) {
         <button matButton="filled" [disabled]="store.busy()" (click)="store.nextRound()">
-          {{ lastRegular() || r.tiebreak ? 'Dalej' : 'Następna runda' }}
+          {{ lastRound() ? 'Dalej' : 'Następna runda' }}
           <mat-icon>arrow_forward</mat-icon>
         </button>
       } @else {

@@ -3,8 +3,16 @@
   <dt>Zestaw pytań</dt>
   <dd>{{ scenarioName() ?? settings().scenario ?? '—' }}</dd>
 
-  <dt>Rundy</dt>
-  <dd>{{ settings().rounds }}</dd>
+  <dt>Tryb gry</dt>
+  <dd>{{ modeName() }}</dd>
+
+  @if (elimination()) {
+    <dt>Punkty na start</dt>
+    <dd>{{ settings().startPoints }}</dd>
+  } @else {
+    <dt>Rundy</dt>
+    <dd>{{ settings().rounds }}</dd>
+  }
 
   <dt>Czas na zakład</dt>
   <dd>{{ settings().betSeconds }} s</dd>
@@ -55,12 +63,14 @@
     }
   </dd>
 
-  <dt>Mnożnik x2 w ostatniej rundzie</dt>
-  <dd class="flag">
-    <mat-icon
-      role="img"
-      [attr.aria-label]="settings().lastRoundDouble ? 'tak' : 'nie'"
-      >{{ settings().lastRoundDouble ? 'check' : 'close' }}</mat-icon
-    >
-  </dd>
+  @if (!elimination()) {
+    <dt>Mnożnik x2 w ostatniej rundzie</dt>
+    <dd class="flag">
+      <mat-icon
+        role="img"
+        [attr.aria-label]="settings().lastRoundDouble ? 'tak' : 'nie'"
+        >{{ settings().lastRoundDouble ? 'check' : 'close' }}</mat-icon
+      >
+    </dd>
+  }
 </dl>

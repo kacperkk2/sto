@@ -1,4 +1,4 @@
-import { Card, GameSettings, RoundEvent } from './services/api/api.models';
+import { Card, GameMode, GameSettings, RoundEvent } from './services/api/api.models';
 
 /** Globalna konfiguracja gry: klucze localStorage, stałe, treści. */
 export const CONFIG = {
@@ -6,6 +6,11 @@ export const CONFIG = {
   STORAGE_PREFIX: 'sto.',
   /** Minimalna liczba graczy (jak na backendzie). */
   MIN_PLAYERS: 2,
+  /** Eliminacja: poniżej tylu punktów po rundzie gracz odpada (`GameEngine.ELIMINATION_MIN_SCORE`). */
+  ELIMINATION_MIN_SCORE: 100,
+  /** Eliminacja: zakres punktów na start (jak na backendzie). */
+  MIN_START_POINTS: 100,
+  MAX_START_POINTS: 10000,
   /** Maksymalna liczba pokoi naraz (jak na backendzie) — pokoje mają numery 1–5. */
   MAX_ROOMS: 5,
   /** Co ile odświeżamy listę pokoi na stronie głównej. */
@@ -18,9 +23,16 @@ export const CONFIG = {
   BLITZ_BET_SECONDS: 15,
   /** Odstęp przed ponownym otwarciem SSE, gdy przeglądarka z niego zrezygnowała. */
   EVENTS_RESTART_DELAY_MS: 3000,
+  /** Tryby gry — nazwy i ikony w ustawieniach i ich skrócie. */
+  MODES: {
+    STANDARD: { name: 'Standardowy', icon: 'trending_up' },
+    ELIMINATION: { name: 'Eliminacja', icon: 'person_remove' },
+  } satisfies Record<GameMode, { name: string; icon: string }>,
   /** Domyślne ustawienia gry w lobby (zakresy jak na backendzie). */
   DEFAULT_SETTINGS: {
+    mode: 'STANDARD',
     rounds: 10,
+    startPoints: 1000,
     eventChance: 50,
     betSeconds: 30,
     lastRoundDouble: false,
@@ -79,10 +91,28 @@ export const CONFIG = {
         'Dostajesz dodatkowo połowę punktów, które wskazany gracz zdobędzie w tej rundzie. On nic nie traci.',
       effect: 'połowa zysku także dla zagrywającego',
     },
-  } satisfies Record<
-    Card,
-    { name: string; icon: string; target: 'self' | 'other'; description: string; effect: string }
-  >,
+  } satisfies Record<Card, CardInfo>,
+  /**
+   * Karty, które w eliminacji działają inaczej — zastępują wpis z `CARDS` (czytaj przez `cardInfo()`).
+   * W eliminacji się traci, więc „x2 dla siebie” i „połowa zysku” nie miałyby sensu.
+   */
+  ELIMINATION_CARDS: {
+    DOUBLE: {
+      name: 'Podwójna strata',
+      icon: 'looks_two',
+      target: 'other',
+      description: 'Wskazany gracz traci w tej rundzie podwójnie.',
+      effect: 'strata ×2',
+    },
+    TAX: {
+      name: 'Pijawka',
+      icon: 'bloodtype',
+      target: 'other',
+      description:
+        'Odzyskujesz połowę punktów, które wskazany gracz straci w tej rundzie. On nie traci więcej. Odzyskane punkty mogą Cię uratować przed bankructwem.',
+      effect: 'połowa straty wraca do zagrywającego',
+    },
+  } satisfies Partial<Record<Card, CardInfo>>,
   /** Opisy eventów rundy. */
   EVENTS: {
     VA_BANQUE: {
@@ -117,3 +147,20 @@ export const CONFIG = {
     },
   } satisfies Record<RoundEvent, { name: string; icon: string; description: string }>,
 } as const;
+
+/** Opis karty w UI. */
+export interface CardInfo {
+  name: string;
+  icon: string;
+  /** `'other'` — wycelowana w innego gracza, `'self'` — w siebie. */
+  target: 'self' | 'other';
+  description: string;
+  /** Krótki opis efektu na celu (po zagraniu, np. „Ania → Bartek: musi va banque”). */
+  effect: string;
+}
+
+/** Opis karty w danym trybie gry (w eliminacji część kart działa inaczej). */
+export function cardInfo(card: Card, mode: GameMode | null | undefined): CardInfo {
+  const elimination: Partial<Record<Card, CardInfo>> = CONFIG.ELIMINATION_CARDS;
+  return (mode === 'ELIMINATION' ? elimination[card] : undefined) ?? CONFIG.CARDS[card];
+}

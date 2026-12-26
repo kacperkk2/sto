@@ -34,10 +34,47 @@
 
     <mat-divider />
 
-    <label>Liczba rund <strong>{{ settings().rounds }}</strong></label>
-    <mat-slider min="3" max="30" step="1">
-      <input matSliderThumb #rounds [value]="settings().rounds" (input)="update('rounds', rounds.valueAsNumber)" />
-    </mat-slider>
+    <label>Tryb gry</label>
+    <mat-chip-listbox class="events" aria-label="Tryb gry">
+      @for (m of modes; track m.id) {
+        <mat-chip-option
+          [selected]="settings().mode === m.id"
+          [selectable]="settings().mode !== m.id"
+          (selectionChange)="$event.isUserInput && $event.selected && update('mode', m.id)"
+        >
+          <mat-icon matChipAvatar>{{ m.icon }}</mat-icon>
+          {{ m.name }}
+        </mat-chip-option>
+      }
+    </mat-chip-listbox>
+
+    @if (settings().mode === 'ELIMINATION') {
+      <p class="note">
+        Każdy zaczyna z tą samą pulą i traci punkty postawione na błędną odpowiedź. Kto ma po rundzie mniej niż
+        {{ eliminationMin }} pkt, odpada. Wygrywa ostatni w grze.
+      </p>
+      <mat-form-field class="start-points" subscriptSizing="dynamic">
+        <mat-label>Punkty na start</mat-label>
+        <input
+          matInput
+          type="number"
+          inputmode="numeric"
+          [min]="minStartPoints"
+          [max]="maxStartPoints"
+          step="100"
+          [value]="startPointsText()"
+          (input)="setStartPoints($any($event.target).value)"
+        />
+        @if (!startPointsValid()) {
+          <mat-hint class="error">Podaj liczbę od {{ minStartPoints }} do {{ maxStartPoints }}</mat-hint>
+        }
+      </mat-form-field>
+    } @else {
+      <label>Liczba rund <strong>{{ settings().rounds }}</strong></label>
+      <mat-slider min="3" max="30" step="1">
+        <input matSliderThumb #rounds [value]="settings().rounds" (input)="update('rounds', rounds.valueAsNumber)" />
+      </mat-slider>
+    }
 
     <mat-divider />
 
@@ -92,17 +129,20 @@
           [selected]="settings().cards.includes(card)"
           (selectionChange)="$event.isUserInput && toggleCard(card, $event.selected)"
         >
-          <mat-icon matChipAvatar>{{ cardInfo[card].icon }}</mat-icon>
-          {{ cardInfo[card].name }}
+          <mat-icon matChipAvatar>{{ cardInfo(card).icon }}</mat-icon>
+          {{ cardInfo(card).name }}
         </mat-chip-option>
       }
     </mat-chip-listbox>
 
-    <mat-divider />
+    <!-- w eliminacji nie ma ostatniej rundy -->
+    @if (settings().mode !== 'ELIMINATION') {
+      <mat-divider />
 
-    <mat-slide-toggle [checked]="settings().lastRoundDouble" (change)="update('lastRoundDouble', $event.checked)">
-      Mnożnik x2 punktów w ostatniej rundzie
-    </mat-slide-toggle>
+      <mat-slide-toggle [checked]="settings().lastRoundDouble" (change)="update('lastRoundDouble', $event.checked)">
+        Mnożnik x2 punktów w ostatniej rundzie
+      </mat-slide-toggle>
+    }
   </section>
 } @else {
   <section class="players">
@@ -133,7 +173,7 @@
         Ustawienia gry
       </button>
     }
-    <button matButton="filled" [disabled]="missingPlayers() > 0 || store.busy()" (click)="start()">
+    <button matButton="filled" [disabled]="missingPlayers() > 0 || store.busy() || !startPointsValid()" (click)="start()">
       <mat-icon>play_arrow</mat-icon>
       Rozpocznij grę
     </button>

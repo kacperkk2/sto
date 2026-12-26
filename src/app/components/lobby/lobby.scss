@@ -75,6 +75,14 @@ h2 {
     margin: 8px 0 12px;
   }
 
+  .start-points {
+    margin-top: 12px;
+
+    .error {
+      color: var(--mat-sys-error);
+    }
+  }
+
   // licznik zagranych pytań z przyciskiem resetu w jednej linii
   .questions {
     display: flex;
